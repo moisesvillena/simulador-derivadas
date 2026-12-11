@@ -23,7 +23,7 @@ window.SIMULADOR_CONFIG = {
   // URL del servidor seguro (Google Apps Script Web App o Supabase Edge Function)
   // Ejemplo Apps Script: 'https://script.google.com/macros/s/AKfycb.../exec'
   // Ejemplo Supabase:    'https://TU-PROYECTO.supabase.co/functions/v1/exam-api'
-  backendUrl: '',
+  backendUrl: 'https://script.google.com/macros/s/AKfycbw3LMrPZzCX6NHLlAcvOkEhllkxO1E8W5xswY6qB8SE9GxifMMrQo3y7-Vus8eaiN_p7w/exec',
 
   // Solo necesario si backendType === 'supabase' (clave pública anon de Supabase)
   supabaseAnonKey: '',
