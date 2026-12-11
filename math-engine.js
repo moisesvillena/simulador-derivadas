@@ -707,7 +707,7 @@
             `$f'(x) = ${k}e^{${expStr}}$`,
             `$f'(x) = ${coef(c)}e^{${expStr}}$`,
             `$f'(x) = ${k}x \\cdot e^{${expStr}}$`,
-            `$f'(x) = ${c}(${expStr})e^{${a}x ${op} ${b - 1}}$`
+            `$f'(x) = ${coef(c)}(${expStr})e^{${a}x ${op} ${b - 1}}$`
           ],
           exp: `Usando $\\dfrac{d}{dx}[e^u] = e^u \\cdot u'$ con $u = ${expStr}$ ($u'=${a}$):<br>` +
                `$f'(x) = ${coef(c)}e^{${expStr}} \\cdot ${a} = \\boxed{${k}e^{${expStr}}}$.`,

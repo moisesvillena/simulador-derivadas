@@ -572,7 +572,7 @@ const __engineScope = {};
             `$f'(x) = ${k}e^{${expStr}}$`,
             `$f'(x) = ${coef(c)}e^{${expStr}}$`,
             `$f'(x) = ${k}x \\cdot e^{${expStr}}$`,
-            `$f'(x) = ${c}(${expStr})e^{${a}x ${op} ${b - 1}}$`
+            `$f'(x) = ${coef(c)}(${expStr})e^{${a}x ${op} ${b - 1}}$`
           ],
           exp: `Usando $\\dfrac{d}{dx}[e^u] = e^u \\cdot u'$ con $u = ${expStr}$ ($u'=${a}$):<br>` +
                `$f'(x) = ${coef(c)}e^{${expStr}} \\cdot ${a} = \\boxed{${k}e^{${expStr}}}$.`
@@ -1038,11 +1038,18 @@ function handleSubmitExam(body) {
     Logger.log('Error guardando en Sheets: ' + sheetErr);
   }
 
-  // 2. Enviar correo automático a mvillenam@udr.edu.ec
+  // 2. Generar informe PDF en LaTeX (con respaldo automático en PDF visual) y enviar correo
   let emailSent = false;
   let emailError = '';
+  let pdfMethod = 'none';
   try {
-    const htmlBody = buildHtmlEmail({
+    const safeName = (session.nombre + '_' + session.apellido)
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Estudiante';
+    const safeSes = String(session.sesion || '').replace(/[^a-zA-Z0-9]/g, '');
+    const pdfFilename = 'Informe_Examen_' + safeName + '_' + safeSes + '.pdf';
+
+    const reportModel = {
       nombreCompleto: nombreCompleto,
       paralelo: session.paralelo,
       emailEstudiante: session.email,
@@ -1057,7 +1064,12 @@ function handleSubmitExam(body) {
       sesion: session.sesion,
       fecha: fecha,
       review: review
-    });
+    };
+
+    const pdfResult = generateExamPdfAttachment(reportModel, pdfFilename);
+    pdfMethod = pdfResult.method;
+
+    const htmlBody = buildHtmlEmail(reportModel, Boolean(pdfResult.blob));
 
     const mailOptions = {
       to: CONFIG.DOCENTE_EMAIL,
@@ -1068,6 +1080,9 @@ function handleSubmitExam(body) {
     };
     if (session.email) {
       mailOptions.replyTo = session.email;
+    }
+    if (pdfResult.blob) {
+      mailOptions.attachments = [pdfResult.blob];
     }
 
     MailApp.sendEmail(mailOptions);
@@ -1095,6 +1110,7 @@ function handleSubmitExam(body) {
     cuerpoPlano: cuerpoPlano,
     emailSent: emailSent,
     emailError: emailError,
+    pdfMethod: pdfMethod,
     review: review
   };
 }
@@ -1157,43 +1173,346 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
-function buildHtmlEmail(d) {
-  const badgeColor = d.aprobado ? '#059669' : '#dc2626';
-  const rowsHtml = d.review.map(function (r) {
-    const bg = r.correcta ? '#ecfdf5' : '#fef2f2';
-    const icon = r.correcta ? '✓' : '✕';
-    return '<tr style="background:' + bg + ';">' +
-      '<td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:bold;">' + r.numero + ' ' + icon + '</td>' +
-      '<td style="padding:8px 10px;border:1px solid #e2e8f0;">' + esc(r.categoria) + '</td>' +
-      '<td style="padding:8px 10px;border:1px solid #e2e8f0;">' + esc(r.pregunta) + '</td>' +
-      '<td style="padding:8px 10px;border:1px solid #e2e8f0;">' + esc(r.respuestaEstudiante) + '</td>' +
-      '<td style="padding:8px 10px;border:1px solid #e2e8f0;">' + esc(r.respuestaCorrecta) + '</td>' +
-      '</tr>';
-  }).join('');
+// ---------------- Generador de PDF en LaTeX Real (pdflatex + respaldo PDF HTML) ----------------
+function escapeLatexText(str) {
+  return String(str || '')
+    .replace(/\\/g, '\\textbackslash{}')
+    .replace(/([#$%&_{}])/g, '\\$1')
+    .replace(/\^/g, '\\textasciicircum{}')
+    .replace(/~/g, '\\textasciitilde{}');
+}
 
-  return '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:740px;margin:0 auto;color:#0f172a;">' +
-    '<div style="background:#0c1f3d;color:#ffffff;padding:20px 24px;border-radius:10px 10px 0 0;">' +
-    '<h2 style="margin:0;font-size:20px;">Informe de Examen Final · Simulador de Derivadas</h2>' +
-    '<p style="margin:4px 0 0;opacity:0.85;font-size:13px;">Sesión ' + esc(d.sesion) + ' · ' + esc(d.fecha) + '</p>' +
+function formatMixedToLatex(str) {
+  // Conserva intactas las fórmulas entre $...$, escapando texto plano fuera de $...$
+  const raw = String(str || '').replace(/<br\s*\/?>/gi, ' __NL__ ');
+  const parts = raw.split('$');
+  let out = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 0) {
+      const segs = parts[i].split(' __NL__ ');
+      out += segs.map(escapeLatexText).join(' \\newline ');
+    } else {
+      out += '$' + parts[i] + '$';
+    }
+  }
+  return out;
+}
+
+function buildLatexDocument(d) {
+  const letters = ['A', 'B', 'C', 'D'];
+  const statusColor = d.aprobado ? 'okgreen' : 'errred';
+
+  const questionsTex = d.review.map(function (r) {
+    const badge = r.correcta
+      ? '\\textcolor{okgreen}{\\textbf{$\\checkmark$ Correcta}}'
+      : '\\textcolor{errred}{\\textbf{$\\times$ Incorrecta}}';
+    const borderCol = r.correcta ? 'okgreen' : 'errred';
+    const bgCol = r.correcta ? 'okbg' : 'errbg';
+
+    const stuLatex = (r.sel >= 0 && r.opts && r.opts[r.sel])
+      ? ('\\textbf{' + letters[r.sel] + ')} ' + formatMixedToLatex(r.opts[r.sel]))
+      : '\\textit{Sin responder}';
+    const corrLatex = (r.opts && r.opts[r.ans])
+      ? ('\\textbf{' + letters[r.ans] + ')} ' + formatMixedToLatex(r.opts[r.ans]))
+      : escapeLatexText(r.respuestaCorrecta);
+
+    return [
+      '\\needspace{6\\baselineskip}',
+      '\\noindent\\colorbox{' + bgCol + '}{\\parbox{\\dimexpr\\textwidth-2\\fboxsep\\relax}{%',
+      '  \\textbf{Pregunta ' + r.numero + '} \\hfill \\textcolor{muted}{\\small ' + escapeLatexText(r.categoria) + '} \\quad ' + badge,
+      '}}\\par\\vspace{4pt}',
+      '\\noindent\\begin{tabular}{!{\\color{' + borderCol + '}\\vrule width 2.5pt}p{\\dimexpr\\textwidth-14pt\\relax}}',
+      '\\textbf{Ejercicio:} ' + formatMixedToLatex(r.q) + ' \\\\[8pt]',
+      '\\textbf{Respuesta del estudiante:} ' + stuLatex + ' \\\\[8pt]',
+      (!r.correcta ? ('\\textbf{Respuesta correcta:} ' + corrLatex + ' \\\\[8pt]') : ''),
+      '{\\small\\color{slate}\\textbf{Procedimiento:} ' + formatMixedToLatex(r.exp) + '}',
+      '\\end{tabular}\\par\\vspace{10pt}'
+    ].filter(Boolean).join('\n');
+  }).join('\n\n');
+
+  const summaryRows = [
+    '\\rowcolor{cardbg}\\textbf{Estudiante:} & ' + escapeLatexText(d.nombreCompleto) + ' \\\\',
+    d.paralelo ? ('\\textbf{Paralelo / Curso:} & ' + escapeLatexText(d.paralelo) + ' \\\\') : null,
+    d.emailEstudiante ? ('\\textbf{Correo estudiante:} & ' + escapeLatexText(d.emailEstudiante) + ' \\\\') : null,
+    '\\rowcolor{cardbg}\\textbf{Calificación:} & \\textcolor{' + statusColor + '}{\\large\\textbf{' + d.nota + '\\%}} (' + d.correctas + ' de ' + d.total + ' correctas) --- \\textcolor{' + statusColor + '}{\\textbf{' + escapeLatexText(d.estado) + '}} \\\\',
+    '\\textbf{Tiempo empleado:} & ' + escapeLatexText(d.tiempoEmpleado + (d.porTiempoAgotado ? ' (tiempo agotado)' : '')) + ' \\\\',
+    '\\rowcolor{cardbg}\\textbf{Cambios de pestaña:} & ' + d.tabSwitches + ' \\\\'
+  ].filter(Boolean).join('\n');
+
+  return [
+    '\\documentclass[11pt,a4paper]{article}',
+    '\\usepackage[utf8]{inputenc}',
+    '\\usepackage[T1]{fontenc}',
+    '\\usepackage{lmodern}',
+    '\\usepackage[margin=1.8cm, top=2.1cm, bottom=2.1cm]{geometry}',
+    '\\usepackage{amsmath, amssymb}',
+    '\\usepackage[table]{xcolor}',
+    '\\usepackage{booktabs, fancyhdr, needspace}',
+    '',
+    '\\definecolor{navy}{HTML}{0C1F3D}',
+    '\\definecolor{slate}{HTML}{334155}',
+    '\\definecolor{muted}{HTML}{64748B}',
+    '\\definecolor{okgreen}{HTML}{047857}',
+    '\\definecolor{okbg}{HTML}{ECFDF5}',
+    '\\definecolor{errred}{HTML}{B91C1C}',
+    '\\definecolor{errbg}{HTML}{FEF2F2}',
+    '\\definecolor{cardbg}{HTML}{F8FAFC}',
+    '\\definecolor{linegray}{HTML}{CBD5E1}',
+    '',
+    '\\pagestyle{fancy}',
+    '\\fancyhf{}',
+    '\\lhead{\\small\\color{muted}Simulador de Derivadas --- Cálculo Diferencial}',
+    '\\rhead{\\small\\color{muted}Sesión ' + escapeLatexText(d.sesion) + '}',
+    '\\cfoot{\\small\\color{muted}Página \\thepage}',
+    '\\renewcommand{\\headrulewidth}{0.4pt}',
+    '\\setlength{\\parindent}{0pt}',
+    '',
+    '\\begin{document}',
+    '',
+    '% Encabezado principal',
+    '\\noindent\\colorbox{navy}{\\parbox{\\dimexpr\\textwidth-2\\fboxsep\\relax}{%',
+    '  \\vspace{6pt}',
+    '  {\\color{white}\\Large\\textbf{Informe de Examen Final --- Simulador de Derivadas}}\\\\[3pt]',
+    '  {\\color{linegray}\\small Cálculo Diferencial $\\cdot$ Técnicas de Derivación $\\cdot$ Sesión ' + escapeLatexText(d.sesion) + ' $\\cdot$ ' + escapeLatexText(d.fecha) + '}',
+    '  \\vspace{6pt}',
+    '}}\\par\\vspace{12pt}',
+    '',
+    '% Resumen del estudiante',
+    '\\noindent\\renewcommand{\\arraystretch}{1.35}',
+    '\\begin{tabular}{p{4.3cm}p{12.1cm}}',
+    '\\toprule',
+    summaryRows,
+    '\\bottomrule',
+    '\\end{tabular}\\par\\vspace{14pt}',
+    '',
+    '\\vspace{14pt}',
+    '{\\large\\bfseries\\color{navy}Detalle de Ejercicios y Procedimientos}',
+    '\\vspace{6pt}',
+    '\\hrule',
+    '\\vspace{10pt}',
+    '',
+    questionsTex,
+    '',
+    '\\end{document}'
+  ].filter(function (line) { return line !== null; }).join('\n');
+}
+
+function generateExamPdfAttachment(d, pdfFilename) {
+  // Nivel 1: Compilar PDF real en LaTeX (pdflatex) vía latex.ytotech.com
+  try {
+    const texSource = buildLatexDocument(d);
+    const resp = UrlFetchApp.fetch('https://latex.ytotech.com/builds/sync', {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        compiler: 'pdflatex',
+        resources: [{ main: true, content: texSource }]
+      }),
+      muteHttpExceptions: true
+    });
+    const code = resp.getResponseCode();
+    if (code >= 200 && code < 300) {
+      const bytes = resp.getContent();
+      // Verificar cabecera mágica %PDF
+      if (bytes && bytes.length > 100 && bytes[0] === 37 && bytes[1] === 80 && bytes[2] === 68 && bytes[3] === 70) {
+        return {
+          blob: resp.getBlob().setName(pdfFilename).setContentType('application/pdf'),
+          method: 'pdflatex'
+        };
+      }
+    }
+  } catch (texErr) {
+    Logger.log('Aviso pdflatex remoto, usando respaldo PDF HTML: ' + texErr);
+  }
+
+  // Nivel 2: Respaldo automático local en Google Apps Script (HTML con matemáticas visuales -> PDF)
+  try {
+    const pdfHtml = buildVisualPdfHtml(d);
+    const pdfBlob = Utilities.newBlob(pdfHtml, 'text/html', pdfFilename.replace(/\.pdf$/i, '.html'))
+      .getAs('application/pdf')
+      .setName(pdfFilename);
+    return { blob: pdfBlob, method: 'html_pdf_fallback' };
+  } catch (pdfErr) {
+    Logger.log('Error generando PDF respaldo: ' + pdfErr);
+    return { blob: null, method: 'none' };
+  }
+}
+
+// ---------------- Renderizador Visual de LaTeX a HTML (sin imágenes externas) ----------------
+function parseLatexToVisualHtml(tex) {
+  let i = 0;
+  function readGroup() {
+    while (i < tex.length && tex[i] === ' ') i++;
+    if (tex[i] === '{') {
+      i++;
+      let depth = 1;
+      const start = i;
+      while (i < tex.length && depth > 0) {
+        if (tex[i] === '{') depth++;
+        else if (tex[i] === '}') depth--;
+        i++;
+      }
+      return tex.slice(start, i - 1);
+    }
+    if (tex[i] === '\\') {
+      const start = i++;
+      while (i < tex.length && /[a-zA-Z]/.test(tex[i])) i++;
+      return tex.slice(start, i);
+    }
+    return tex[i++] || '';
+  }
+
+  let out = '';
+  while (i < tex.length) {
+    const ch = tex[i];
+    if (ch === '\\') {
+      i++;
+      let cmd = '';
+      while (i < tex.length && /[a-zA-Z]/.test(tex[i])) cmd += tex[i++];
+      if (cmd === 'frac' || cmd === 'dfrac') {
+        const num = readGroup();
+        const den = readGroup();
+        out += '<table cellpadding="0" cellspacing="0" style="display:inline-table;vertical-align:middle;margin:0 3px;border-collapse:collapse;line-height:1.15;">' +
+          '<tr><td style="text-align:center;border-bottom:1.2px solid #0f172a;padding:0 4px 2px;font-size:0.9em;">' + parseLatexToVisualHtml(num) + '</td></tr>' +
+          '<tr><td style="text-align:center;padding:2px 4px 0;font-size:0.9em;">' + parseLatexToVisualHtml(den) + '</td></tr>' +
+          '</table>';
+      } else if (cmd === 'sqrt') {
+        let idx = '';
+        if (tex[i] === '[') {
+          i++;
+          while (i < tex.length && tex[i] !== ']') idx += tex[i++];
+          i++;
+        }
+        const body = readGroup();
+        out += '<span style="white-space:nowrap;">' +
+          (idx ? '<sup style="font-size:0.65em;margin-right:-2px;">' + esc(idx) + '</sup>' : '') +
+          '&radic;<span style="border-top:1.2px solid #0f172a;padding:1px 3px 0 2px;display:inline-block;">' + parseLatexToVisualHtml(body) + '</span></span>';
+      } else if (cmd === 'boxed') {
+        const body = readGroup();
+        out += '<span style="border:1.3px solid #0f172a;padding:2px 6px;border-radius:4px;display:inline-block;background:#ffffff;">' + parseLatexToVisualHtml(body) + '</span>';
+      } else if (cmd === 'cdot') {
+        out += ' &middot; ';
+      } else if (cmd === 'ln') {
+        out += '<span style="font-style:normal;">ln</span>';
+      } else if (cmd === 'left' || cmd === 'right') {
+        // Siguiente delimitador se imprime tal cual
+      } else if (cmd) {
+        out += esc(cmd);
+      }
+    } else if (ch === '^') {
+      i++;
+      const sup = readGroup();
+      out += '<sup style="font-size:0.74em;">' + parseLatexToVisualHtml(sup) + '</sup>';
+    } else if (ch === '{' || ch === '}') {
+      i++;
+    } else if (ch === '-') {
+      out += '&minus;';
+      i++;
+    } else {
+      out += esc(ch);
+      i++;
+    }
+  }
+  return out;
+}
+
+function renderMixedMathHtml(text) {
+  const raw = String(text || '');
+  const parts = raw.split('$');
+  let out = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 0) {
+      // Conservar saltos <br> en explicaciones y escapar el resto
+      out += parts[i].split(/<br\s*\/?>/gi).map(esc).join('<br>');
+    } else {
+      out += '<span style="font-family:Cambria Math,Georgia,Times New Roman,serif;font-size:1.05em;color:#0f172a;">' +
+        parseLatexToVisualHtml(parts[i]) + '</span>';
+    }
+  }
+  return out;
+}
+
+function buildQuestionCardsHtml(d) {
+  const letters = ['A', 'B', 'C', 'D'];
+  return d.review.map(function (r) {
+    const borderCol = r.correcta ? '#059669' : '#dc2626';
+    const headBg = r.correcta ? '#ecfdf5' : '#fef2f2';
+    const badgeText = r.correcta ? '&#10003; Correcta' : '&#10005; Incorrecta';
+
+    const stuHtml = (r.sel >= 0 && r.opts && r.opts[r.sel])
+      ? ('<strong>' + letters[r.sel] + ')</strong> ' + renderMixedMathHtml(r.opts[r.sel]))
+      : '<em style="color:#64748b;">Sin responder</em>';
+    const corrHtml = (r.opts && r.opts[r.ans])
+      ? ('<strong>' + letters[r.ans] + ')</strong> ' + renderMixedMathHtml(r.opts[r.ans]))
+      : esc(r.respuestaCorrecta);
+
+    return '<div style="border:1px solid #e2e8f0;border-left:4px solid ' + borderCol + ';border-radius:8px;margin-bottom:14px;overflow:hidden;page-break-inside:avoid;">' +
+      '<div style="background:' + headBg + ';padding:8px 14px;border-bottom:1px solid #e2e8f0;font-size:13px;">' +
+      '<strong style="color:#0f172a;">Pregunta ' + r.numero + '</strong>' +
+      '<span style="color:#64748b;margin-left:8px;">&middot; ' + esc(r.categoria) + '</span>' +
+      '<span style="float:right;font-weight:700;color:' + borderCol + ';">' + badgeText + '</span>' +
+      '</div>' +
+      '<div style="padding:12px 14px;background:#ffffff;font-size:13.5px;line-height:1.7;">' +
+      '<div style="margin-bottom:8px;"><strong style="color:#334155;">Ejercicio:</strong> ' + renderMixedMathHtml(r.q) + '</div>' +
+      '<div style="margin-bottom:6px;"><strong style="color:#334155;">Respondido:</strong> ' + stuHtml + '</div>' +
+      (!r.correcta ? ('<div style="margin-bottom:6px;"><strong style="color:#047857;">Respuesta correcta:</strong> ' + corrHtml + '</div>') : '') +
+      '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12.5px;color:#475569;">' +
+      '<strong>Procedimiento:</strong> ' + renderMixedMathHtml(r.exp) +
+      '</div>' +
+      '</div></div>';
+  }).join('');
+}
+
+function buildVisualPdfHtml(d) {
+  const badgeColor = d.aprobado ? '#047857' : '#b91c1c';
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><style>' +
+    'body{font-family:Helvetica,Arial,sans-serif;color:#0f172a;margin:0;padding:18px 22px;font-size:13px;}' +
+    '</style></head><body>' +
+    '<div style="background:#0c1f3d;color:#ffffff;padding:18px 22px;border-radius:8px;margin-bottom:16px;">' +
+    '<div style="font-size:19px;font-weight:700;">Informe de Examen Final &middot; Simulador de Derivadas</div>' +
+    '<div style="font-size:12px;opacity:0.85;margin-top:4px;">C&aacute;lculo Diferencial &middot; Sesi&oacute;n ' + esc(d.sesion) + ' &middot; ' + esc(d.fecha) + '</div>' +
     '</div>' +
-    '<div style="border:1px solid #e2e8f0;border-top:none;padding:20px 24px;border-radius:0 0 10px 10px;background:#ffffff;">' +
-    '<table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:14px;">' +
-    '<tr><td style="padding:6px 0;color:#475569;width:180px;"><strong>Estudiante:</strong></td><td>' + esc(d.nombreCompleto) + '</td></tr>' +
+    '<table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px;border:1px solid #e2e8f0;">' +
+    '<tr style="background:#f8fafc;"><td style="padding:8px 12px;color:#475569;width:180px;"><strong>Estudiante:</strong></td><td style="padding:8px 12px;">' + esc(d.nombreCompleto) + '</td></tr>' +
+    (d.paralelo ? '<tr><td style="padding:8px 12px;color:#475569;"><strong>Paralelo / Curso:</strong></td><td style="padding:8px 12px;">' + esc(d.paralelo) + '</td></tr>' : '') +
+    (d.emailEstudiante ? '<tr style="background:#f8fafc;"><td style="padding:8px 12px;color:#475569;"><strong>Correo estudiante:</strong></td><td style="padding:8px 12px;">' + esc(d.emailEstudiante) + '</td></tr>' : '') +
+    '<tr><td style="padding:8px 12px;color:#475569;"><strong>Calificaci&oacute;n:</strong></td><td style="padding:8px 12px;"><strong style="font-size:16px;color:' + badgeColor + ';">' + d.nota + '%</strong> (' + d.correctas + ' de ' + d.total + ' correctas) &mdash; <strong style="color:' + badgeColor + ';">' + esc(d.estado) + '</strong></td></tr>' +
+    '<tr style="background:#f8fafc;"><td style="padding:8px 12px;color:#475569;"><strong>Tiempo empleado:</strong></td><td style="padding:8px 12px;">' + esc(d.tiempoEmpleado) + (d.porTiempoAgotado ? ' (tiempo agotado)' : '') + '</td></tr>' +
+    '<tr><td style="padding:8px 12px;color:#475569;"><strong>Cambios de pesta&ntilde;a:</strong></td><td style="padding:8px 12px;">' + d.tabSwitches + '</td></tr>' +
+    '</table>' +
+    '<h3 style="margin:0 0 12px;font-size:15px;color:#0c1f3d;">Detalle de ejercicios y procedimientos</h3>' +
+    buildQuestionCardsHtml(d) +
+    '</body></html>';
+}
+
+function buildHtmlEmail(d, hasPdfAttachment) {
+  const badgeColor = d.aprobado ? '#047857' : '#b91c1c';
+  const badgeBg = d.aprobado ? '#ecfdf5' : '#fef2f2';
+
+  return '<div style="font-family:Segoe UI,Helvetica,Arial,sans-serif;max-width:720px;margin:0 auto;color:#0f172a;background:#f8fafc;padding:16px;">' +
+    '<div style="background:#0c1f3d;color:#ffffff;padding:22px 26px;border-radius:12px 12px 0 0;">' +
+    '<h2 style="margin:0;font-size:20px;font-weight:700;">Informe de Examen Final &middot; Simulador de Derivadas</h2>' +
+    '<p style="margin:5px 0 0;opacity:0.85;font-size:13px;">C&aacute;lculo Diferencial &middot; Sesi&oacute;n ' + esc(d.sesion) + ' &middot; ' + esc(d.fecha) + '</p>' +
+    '</div>' +
+    '<div style="border:1px solid #e2e8f0;border-top:none;padding:22px 26px;border-radius:0 0 12px 12px;background:#ffffff;">' +
+    '<div style="background:' + badgeBg + ';border:1px solid ' + badgeColor + ';border-radius:10px;padding:14px 18px;margin-bottom:18px;">' +
+    '<div style="font-size:13px;color:#475569;margin-bottom:2px;">Resultado obtenido por <strong>' + esc(d.nombreCompleto) + '</strong></div>' +
+    '<div style="font-size:24px;font-weight:800;color:' + badgeColor + ';">' + d.nota + '% <span style="font-size:15px;font-weight:600;">(' + d.correctas + ' de ' + d.total + ' correctas &mdash; ' + esc(d.estado) + ')</span></div>' +
+    '</div>' +
+    '<table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13.5px;">' +
+    '<tr><td style="padding:6px 0;color:#475569;width:170px;"><strong>Estudiante:</strong></td><td>' + esc(d.nombreCompleto) + '</td></tr>' +
     (d.paralelo ? '<tr><td style="padding:6px 0;color:#475569;"><strong>Paralelo / Curso:</strong></td><td>' + esc(d.paralelo) + '</td></tr>' : '') +
     (d.emailEstudiante ? '<tr><td style="padding:6px 0;color:#475569;"><strong>Correo estudiante:</strong></td><td>' + esc(d.emailEstudiante) + '</td></tr>' : '') +
-    '<tr><td style="padding:6px 0;color:#475569;"><strong>Calificación:</strong></td><td><strong style="font-size:18px;color:' + badgeColor + ';">' + d.nota + '%</strong> (' + d.correctas + ' de ' + d.total + ' correctas) — <strong style="color:' + badgeColor + ';">' + d.estado + '</strong></td></tr>' +
     '<tr><td style="padding:6px 0;color:#475569;"><strong>Tiempo empleado:</strong></td><td>' + esc(d.tiempoEmpleado) + (d.porTiempoAgotado ? ' (tiempo agotado)' : '') + '</td></tr>' +
-    '<tr><td style="padding:6px 0;color:#475569;"><strong>Cambios de pestaña:</strong></td><td>' + d.tabSwitches + '</td></tr>' +
+    '<tr><td style="padding:6px 0;color:#475569;"><strong>Cambios de pesta&ntilde;a:</strong></td><td>' + d.tabSwitches + '</td></tr>' +
     '</table>' +
-    '<h3 style="margin:14px 0 8px;font-size:15px;">Detalle de preguntas</h3>' +
-    '<table style="width:100%;border-collapse:collapse;font-size:12.5px;">' +
-    '<thead><tr style="background:#f1f5f9;">' +
-    '<th style="padding:8px 10px;border:1px solid #e2e8f0;text-align:left;">#</th>' +
-    '<th style="padding:8px 10px;border:1px solid #e2e8f0;text-align:left;">Tema</th>' +
-    '<th style="padding:8px 10px;border:1px solid #e2e8f0;text-align:left;">Ejercicio</th>' +
-    '<th style="padding:8px 10px;border:1px solid #e2e8f0;text-align:left;">Respondido</th>' +
-    '<th style="padding:8px 10px;border:1px solid #e2e8f0;text-align:left;">Correcta</th>' +
-    '</tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+    (hasPdfAttachment
+      ? '<div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:20px;">' +
+        '<strong>&#128206; PDF en LaTeX adjunto:</strong> Abre el archivo PDF adjunto en este correo para ver o imprimir el informe oficial con tipograf&iacute;a matem&aacute;tica profesional.' +
+        '</div>'
+      : '') +
+    '<h3 style="margin:0 0 12px;font-size:15px;color:#0c1f3d;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">Detalle de preguntas y procedimientos</h3>' +
+    buildQuestionCardsHtml(d) +
     '</div></div>';
 }
 
