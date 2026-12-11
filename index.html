@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulador interactivo de Cálculo Diferencial y Técnicas de Derivación con ejercicios aleatorios y evaluación segura en línea.">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Simulador de Derivadas · Cálculo Diferencial</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1f3d'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23fbbf24' font-family='Georgia,serif' font-style='italic' font-weight='bold' font-size='28'%3Ef'%3C/text%3E%3C/svg%3E">
+
+  <!-- Tipografía moderna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- MathJax 3 con respaldo sin conexión -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      },
+      startup: {
+        ready: () => {
+          window.__mathJaxLoaded = true;
+          MathJax.startup.defaultReady();
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async onerror="window.__mathJaxFailed = true;"></script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ============ ENCABEZADO ============ -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">f'(x)</div>
+        <div class="brand-text">
+          <h1>Simulador de Derivadas</h1>
+          <p id="headerSubtitle">Cálculo Diferencial · Técnicas de Derivación</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="security-pill preview" id="securityBadge">Vista previa local</span>
+        <span class="session-pill" id="sessionId">Sesión #------</span>
+      </div>
+    </header>
+
+    <!-- ============ NAVEGACIÓN ============ -->
+    <nav class="app-nav" aria-label="Secciones del simulador">
+      <button type="button" class="tab-btn active" id="tab-teoria" data-tab="teoria">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        Teoría
+      </button>
+      <button type="button" class="tab-btn" id="tab-practica" data-tab="practica">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        Práctica Aleatoria
+      </button>
+      <button type="button" class="tab-btn" id="tab-examen" data-tab="examen">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+        </svg>
+        Examen Final
+      </button>
+    </nav>
+
+    <main>
+      <!-- ============ MÓDULO 1: TEORÍA ============ -->
+      <section id="teoria" class="section active" aria-labelledby="headingTeoria">
+        <div class="section-head">
+          <h2 id="headingTeoria">Módulo de Teoría</h2>
+          <p>Repasa las seis reglas fundamentales de derivación con su expresión formal y un ejemplo resuelto antes de pasar a los ejercicios.</p>
+        </div>
+
+        <div class="theory-grid">
+          <article class="theory-card">
+            <div class="theory-card-top">
+              <h3>Regla de la Potencia</h3>
+              <span class="theory-num">01</span>
+            </div>
+            <div class="formula-box">$$\frac{d}{dx}[x^n] = n \cdot x^{n-1}$$</div>
+            <div class="example-box"><strong>Ejemplo:</strong> $\dfrac{d}{dx}[3x^{-2}] = -6x^{-3} = -\dfrac{6}{x^3}$</div>
+          </article>
+
+          <article class="theory-card">
+            <div class="theory-card-top">
+              <h3>Regla del Cociente</h3>
+              <span class="theory-num">02</span>
+            </div>
+            <div class="formula-box">$$\left(\frac{u}{v}\right)' = \frac{u'v - uv'}{v^2}$$</div>
+            <div class="example-box"><strong>Ejemplo:</strong> $\dfrac{d}{dx}\left[\dfrac{2x}{x+3}\right] = \dfrac{2(x+3) - 2x}{(x+3)^2} = \dfrac{6}{(x+3)^2}$</div>
+          </article>
+
+          <article class="theory-card">
+            <div class="theory-card-top">
+              <h3>Regla del Producto</h3>
+              <span class="theory-num">03</span>
+            </div>
+            <div class="formula-box">$$(u \cdot v)' = u'v + uv'$$</div>
+            <div class="example-box"><strong>Ejemplo:</strong> $\dfrac{d}{dx}[x^2 \cdot e^x] = 2x \cdot e^x + x^2 \cdot e^x = x e^x(x + 2)$</div>
+          </article>
+
+          <article class="theory-card">
+            <div class="theory-card-top">
+              <h3>Derivada del Logaritmo</h3>
+              <span class="theory-num">04</span>
+            </div>
+            <div class="formula-box">$$\frac{d}{dx}[\ln(u)] = \frac{u'}{u}$$</div>
+            <div class="example-box"><strong>Ejemplo:</strong> $\dfrac{d}{dx}[\ln(x^3)] = \dfrac{3x^2}{x^3} = \dfrac{3}{x}$</div>
+          </article>
+
+          <article class="theory-card">
+            <div class="theory-card-top">
+              <h3>Derivada de la Exponencial</h3>
+              <span class="theory-num">05</span>
+            </div>
+            <div class="formula-box">$$\frac{d}{dx}[e^u] = e^u \cdot u'$$</div>
+            <div class="example-box"><strong>Ejemplo:</strong> $\dfrac{d}{dx}[e^{3x}] = 3e^{3x}$</div>
+          </article>
+
+          <article class="theory-card">
+            <div class="theory-card-top">
+              <h3>Regla de la Cadena</h3>
+              <span class="theory-num">06</span>
+            </div>
+            <div class="formula-box">$$\frac{d}{dx}[f(g(x))] = f'(g(x)) \cdot g'(x)$$</div>
+            <div class="example-box"><strong>Ejemplo:</strong> $\dfrac{d}{dx}[(2x+1)^3] = 3(2x+1)^2 \cdot 2 = 6(2x+1)^2$</div>
+          </article>
+        </div>
+
+        <div class="tips-banner">
+          <h3>Propiedades útiles para simplificar antes de derivar</h3>
+          <ul class="tips-list">
+            <li>$\ln(e^u) = u$</li>
+            <li>$e^{n\ln x} = x^n$</li>
+            <li>$\ln(x^n) = n\ln x$</li>
+            <li>$\dfrac{1}{\sqrt[n]{u}} = u^{-1/n}$</li>
+            <li>$\ln(ax) - \ln(x) = \ln(a)$</li>
+          </ul>
+        </div>
+
+        <div class="section-cta">
+          <button type="button" class="btn btn-primary btn-lg" id="btnGoPractice">Comenzar Práctica →</button>
+          <button type="button" class="btn btn-outline btn-lg" id="btnGoExam">Ir al Examen Final</button>
+        </div>
+      </section>
+
+      <!-- ============ MÓDULO 2: PRÁCTICA ============ -->
+      <section id="practica" class="section" aria-labelledby="headingPractica">
+        <div class="section-head">
+          <h2 id="headingPractica">Módulo de Práctica</h2>
+          <p>Cada sesión genera ejercicios con números y parámetros totalmente nuevos. Filtra por técnica si deseas reforzar un tema específico.</p>
+        </div>
+
+        <div class="filter-bar" id="practiceFilters" role="group" aria-label="Filtrar ejercicios por tema">
+          <button type="button" class="filter-chip active" data-cat="TODAS">Todas las técnicas</button>
+          <button type="button" class="filter-chip" data-cat="Potencias">Potencias</button>
+          <button type="button" class="filter-chip" data-cat="Cociente">Cociente</button>
+          <button type="button" class="filter-chip" data-cat="Producto">Producto</button>
+          <button type="button" class="filter-chip" data-cat="Logaritmo">Logaritmo</button>
+          <button type="button" class="filter-chip" data-cat="Exponencial">Exponencial</button>
+          <button type="button" class="filter-chip" data-cat="Cadena">Cadena</button>
+          <button type="button" class="filter-chip" data-cat="Combinada">Combinada</button>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-card ok">
+            <span class="metric-label">Correctas</span>
+            <span class="metric-value" id="pCorrect">0</span>
+          </div>
+          <div class="metric-card bad">
+            <span class="metric-label">Incorrectas</span>
+            <span class="metric-value" id="pIncorrect">0</span>
+          </div>
+          <div class="metric-card rem">
+            <span class="metric-label">Restantes</span>
+            <span class="metric-value" id="pRemaining">12</span>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="practiceProgress" style="width: 0%;"></div>
+        </div>
+
+        <div id="practiceContainer" class="exercise-card"></div>
+
+        <div class="exercise-footer">
+          <button type="button" class="btn btn-outline" id="btnPrevPractice" disabled>← Anterior</button>
+          <button type="button" class="btn btn-danger-soft" id="btnResetPractice">Generar nueva práctica</button>
+          <button type="button" class="btn btn-primary" id="btnNextPractice" disabled>Siguiente →</button>
+        </div>
+        <p class="keyboard-hint">Atajos de teclado: teclas A–D (o 1–4) para responder · flechas ← / → para navegar.</p>
+      </section>
+
+      <!-- ============ MÓDULO 3: EXAMEN FINAL ============ -->
+      <section id="examen" class="section" aria-labelledby="headingExamen">
+        <div class="section-head">
+          <h2 id="headingExamen">Examen Final</h2>
+          <p>Cada intento genera un examen único con valores completamente aleatorios. Las respuestas se califican de forma segura y se envían al docente.</p>
+        </div>
+
+        <!-- Pantalla de inicio del examen -->
+        <div id="examStart" class="exam-intro">
+          <div id="backendSetupNotice" class="info-banner setup" style="display:none;">
+            <strong>Modo Vista Previa Local:</strong> Aún no se ha vinculado la URL del servidor en <code>config.js</code>. Para ocultar al 100% las respuestas de F12, guardar las notas en tu base de datos y enviar el correo automáticamente, conecta tu Google Apps Script o Supabase siguiendo <code>GUIA_CONFIGURACION.md</code>.
+          </div>
+
+          <div class="exam-rules">
+            <div class="rule-box">
+              <strong id="ruleCount">10 preguntas</strong>
+              <span>Únicas en cada intento</span>
+            </div>
+            <div class="rule-box">
+              <strong id="ruleDuration">25 minutos</strong>
+              <span>Tiempo máximo</span>
+            </div>
+            <div class="rule-box">
+              <strong id="rulePass">60% mínima</strong>
+              <span>Nota aprobatoria</span>
+            </div>
+          </div>
+
+          <div class="student-card">
+            <h3>Datos del Estudiante</h3>
+            <p class="subtitle">Completa tus datos antes de comenzar. Al finalizar, el sistema enviará tu calificación y detalle de respuestas automáticamente al correo del docente.</p>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="studentFirstName">Nombre <span class="req">*</span></label>
+                <input type="text" id="studentFirstName" class="input-control" placeholder="Ej. María" autocomplete="given-name" maxlength="60">
+              </div>
+              <div class="form-field">
+                <label for="studentLastName">Apellido <span class="req">*</span></label>
+                <input type="text" id="studentLastName" class="input-control" placeholder="Ej. Villena" autocomplete="family-name" maxlength="60">
+              </div>
+              <div class="form-field">
+                <label for="studentEmail">Correo institucional <span class="opt">(opcional)</span></label>
+                <input type="email" id="studentEmail" class="input-control" placeholder="estudiante@udr.edu.ec" autocomplete="email" maxlength="100">
+              </div>
+              <div class="form-field">
+                <label for="studentCourse">Paralelo / Curso <span class="opt">(opcional)</span></label>
+                <input type="text" id="studentCourse" class="input-control" placeholder="Ej. Nivel 1 - Paralelo A" maxlength="40">
+              </div>
+            </div>
+
+            <div id="studentFormError" class="form-error" role="alert"></div>
+
+            <div class="info-banner mail">
+              <strong>Envío automático de resultados:</strong> <span id="targetEmailDisplay">mvillenam@udr.edu.ec</span>
+            </div>
+          </div>
+
+          <div class="section-cta">
+            <button type="button" class="btn btn-success btn-lg" id="btnStartExam">Iniciar Examen Final →</button>
+          </div>
+        </div>
+
+        <!-- Examen en curso -->
+        <div id="examContent" style="display:none;">
+          <div class="exam-topbar">
+            <div class="timer-badge" id="timer">25:00</div>
+            <div class="student-tag" id="examStudentBadge">Estudiante</div>
+            <span class="question-counter" id="examCounter">Pregunta 1 de 10</span>
+          </div>
+
+          <div id="tabWarningBar" class="tab-warning-bar" role="status"></div>
+
+          <div class="exam-dots" id="examDots" aria-label="Navegación de preguntas"></div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="examProgress" style="width: 0%;"></div>
+          </div>
+
+          <div id="examContainer" class="exercise-card"></div>
+
+          <div class="exercise-footer">
+            <button type="button" class="btn btn-outline" id="btnPrevExam" disabled>← Anterior</button>
+            <button type="button" class="btn btn-primary" id="btnNextExam" disabled>Siguiente →</button>
+          </div>
+        </div>
+
+        <!-- Resultado final -->
+        <div id="examResult" class="result-summary" style="display:none;"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Simulador de Derivadas · Cálculo Diferencial</span>
+      <span>Ejercicios paramétricos aleatorios · Material universitario</span>
+    </footer>
+  </div>
+
+  <!-- Modal de confirmación personalizado -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box">
+      <h3 id="confirmModalTitle">¿Finalizar y enviar examen?</h3>
+      <p id="confirmModalMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="confirmModalCancel">Seguir respondiendo</button>
+        <button type="button" class="btn btn-success" id="confirmModalOk">Finalizar y enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="math-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
