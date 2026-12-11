@@ -53,7 +53,7 @@ const appsScriptCode = `/**
  *    (si el estudiante presiona F12 no puede ver ninguna respuesta).
  * 3. Al terminar el examen, califica en el servidor, guarda automáticamente
  *    el registro en una Hoja de Cálculo de Google ("Resultados - Simulador de Derivadas")
- *    y envía un correo con el informe completo a mvillena@ecotec.edu.ec.
+ *    y envía un correo con el informe completo a mvillenam@udr.edu.ec.
  *
  * CÓMO DESPLEGAR (2 minutos):
  * 1. Ve a https://script.google.com y crea un "Proyecto nuevo".
@@ -66,7 +66,7 @@ const appsScriptCode = `/**
  */
 
 const CONFIG = {
-  DOCENTE_EMAIL: 'mvillena@ecotec.edu.ec',
+  DOCENTE_EMAIL: 'mvillenam@udr.edu.ec',
   EXAM_QUESTION_COUNT: 10,
   EXAM_DURATION_MINUTES: 25,
   PASSING_SCORE_PERCENT: 60,
@@ -815,16 +815,16 @@ fs.writeFileSync(path.join(root, 'backend/google-apps-script/Code.gs'), appsScri
 // ============ 2. SUPABASE EDGE FUNCTION (index.ts) ============
 const supabaseEdgeCode = `// Supabase Edge Function: exam-api
 // Genera exámenes paramétricos en el servidor (cero respuestas en F12),
-// guarda sesiones y calificaciones en PostgreSQL y envía correo a mvillena@ecotec.edu.ec.
+// guarda sesiones y calificaciones en PostgreSQL y envía correo a mvillenam@udr.edu.ec.
 // Variables de entorno en Supabase Secrets:
 //   - SUPABASE_URL (automática)
 //   - SUPABASE_SERVICE_ROLE_KEY (automática)
 //   - RESEND_API_KEY (gratis en resend.com; si no se configura, usa FormSubmit como respaldo)
-//   - DOCENTE_EMAIL (opcional, por defecto: mvillena@ecotec.edu.ec)
+//   - DOCENTE_EMAIL (opcional, por defecto: mvillenam@udr.edu.ec)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const DOCENTE_EMAIL = Deno.env.get('DOCENTE_EMAIL') || 'mvillena@ecotec.edu.ec';
+const DOCENTE_EMAIL = Deno.env.get('DOCENTE_EMAIL') || 'mvillenam@udr.edu.ec';
 const EXAM_QUESTION_COUNT = 10;
 const EXAM_DURATION_MINUTES = 25;
 const PASSING_SCORE_PERCENT = 60;

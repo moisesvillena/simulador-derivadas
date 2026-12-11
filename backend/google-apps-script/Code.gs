@@ -8,7 +8,7 @@
  *    (si el estudiante presiona F12 no puede ver ninguna respuesta).
  * 3. Al terminar el examen, califica en el servidor, guarda automáticamente
  *    el registro en una Hoja de Cálculo de Google ("Resultados - Simulador de Derivadas")
- *    y envía un correo con el informe completo a mvillena@ecotec.edu.ec.
+ *    y envía un correo con el informe completo a mvillenam@udr.edu.ec.
  *
  * CÓMO DESPLEGAR (2 minutos):
  * 1. Ve a https://script.google.com y crea un "Proyecto nuevo".
@@ -21,7 +21,7 @@
  */
 
 const CONFIG = {
-  DOCENTE_EMAIL: 'mvillena@ecotec.edu.ec',
+  DOCENTE_EMAIL: 'mvillenam@udr.edu.ec',
   EXAM_QUESTION_COUNT: 10,
   EXAM_DURATION_MINUTES: 25,
   PASSING_SCORE_PERCENT: 60,

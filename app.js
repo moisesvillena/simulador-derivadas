@@ -5,7 +5,7 @@
  *     * Si config.backendUrl está configurado -> MODO SEGURO EN SERVIDOR:
  *       El navegador NUNCA recibe las respuestas correctas ni las explicaciones durante el examen.
  *       Abrir F12 (Elementos, Red, Fuentes o Consola) NO muestra ninguna respuesta.
- *       Al finalizar, el servidor califica, guarda en la base de datos y envía el correo a mvillena@ecotec.edu.ec.
+ *       Al finalizar, el servidor califica, guarda en la base de datos y envía el correo a mvillenam@udr.edu.ec.
  *     * Si config.backendUrl está vacío -> MODO VISTA PREVIA LOCAL (para que el docente pruebe antes de conectar).
  */
 (function () {
@@ -13,12 +13,12 @@
 
   const CFG = Object.assign(
     {
-      docenteEmail: 'mvillena@ecotec.edu.ec',
+      docenteEmail: 'mvillenam@udr.edu.ec',
       institucion: 'Cálculo Diferencial · Técnicas de Derivación',
       backendType: 'apps_script',
       backendUrl: '',
       supabaseAnonKey: '',
-      formSubmitEndpoint: 'https://formsubmit.co/ajax/mvillena@ecotec.edu.ec',
+      formSubmitEndpoint: 'https://formsubmit.co/ajax/mvillenam@udr.edu.ec',
       examQuestionCount: 10,
       examDurationMinutes: 25,
       passingScorePercent: 60

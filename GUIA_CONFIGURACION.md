@@ -3,7 +3,7 @@
 Este simulador está diseñado para que:
 1. **Ningún estudiante pueda ver las respuestas presionando F12** (las preguntas del Examen Final se generan y califican en un servidor privado; el navegador jamás recibe la clave).
 2. **Cada Examen Final sea 100% aleatorio** (cambia números, coeficientes, signos y exponentes en cada intento usando 25 plantillas matemáticas verificadas).
-3. **Los resultados se guarden automáticamente en una base de datos gratuita** y **se envíen automáticamente al correo `mvillena@ecotec.edu.ec`**.
+3. **Los resultados se guarden automáticamente en una base de datos gratuita** y **se envíen automáticamente al correo `mvillenam@udr.edu.ec`**.
 
 ---
 
@@ -40,7 +40,7 @@ No requiere tarjeta de crédito, no requiere cuentas adicionales (usa tu cuenta 
 3. Guarda los cambios (y súbelos a GitHub Pages).
 
 ¡Listo! La etiqueta superior cambiará automáticamente a **"Modo seguro en servidor"**. Cada vez que un estudiante termine el Examen Final:
-- Llegará un correo formateado a **`mvillena@ecotec.edu.ec`** con nombre, apellido, paralelo, nota, tiempo empleado, cambios de pestaña y detalle de las 10 preguntas.
+- Llegará un correo formateado a **`mvillenam@udr.edu.ec`** con nombre, apellido, paralelo, nota, tiempo empleado, cambios de pestaña y detalle de las 10 preguntas.
 - Se agregará automáticamente una fila en tu Google Drive dentro de la hoja **"Resultados - Simulador de Derivadas"**.
 
 ---
@@ -58,7 +58,7 @@ Si prefieres guardar todo en PostgreSQL con Supabase:
    ```
 4. (Opcional recomendado para correos) Crea una cuenta gratuita en **[resend.com](https://resend.com)** y guarda el secreto en Supabase:
    ```bash
-   supabase secrets set RESEND_API_KEY=re_xxxxxxxxx DOCENTE_EMAIL=mvillena@ecotec.edu.ec
+   supabase secrets set RESEND_API_KEY=re_xxxxxxxxx DOCENTE_EMAIL=mvillenam@udr.edu.ec
    ```
    *(Si no configuras Resend, la función usa FormSubmit automáticamente como respaldo).*
 5. En **`config.js`**, configura:

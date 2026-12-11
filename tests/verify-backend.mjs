@@ -153,7 +153,7 @@ const submitData = JSON.parse(submitResp._text);
 assert.strictEqual(submitData.nota, 80, 'Expected 80% score');
 assert.strictEqual(submitData.pdfMethod, 'pdflatex', 'Expected pdflatex PDF method');
 assert.strictEqual(sentEmails.length, 1, 'Expected 1 email sent');
-assert.strictEqual(sentEmails[0].to, 'mvillena@ecotec.edu.ec', 'Expected email recipient mvillena@ecotec.edu.ec');
+assert.strictEqual(sentEmails[0].to, 'mvillenam@udr.edu.ec', 'Expected email recipient mvillenam@udr.edu.ec');
 assert.strictEqual(sentEmails[0].attachments.length, 1, 'Expected 1 PDF attachment');
 assert.ok(sentEmails[0].attachments[0]._name.endsWith('.pdf'), 'Expected .pdf attachment filename');
 assert.ok(lastCompiledTex.includes('\\documentclass[11pt,a4paper]{article}'), 'Expected valid LaTeX header');

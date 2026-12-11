@@ -12,7 +12,7 @@
  */
 window.SIMULADOR_CONFIG = {
   // Correo institucional del docente que recibe los resultados del examen final
-  docenteEmail: 'mvillena@ecotec.edu.ec',
+  docenteEmail: 'mvillenam@udr.edu.ec',
 
   // Título e institución mostrados en el encabezado y reportes
   institucion: 'Cálculo Diferencial · Técnicas de Derivación',
@@ -29,7 +29,7 @@ window.SIMULADOR_CONFIG = {
   supabaseAnonKey: '',
 
   // Respaldo de correo FormSubmit (solo se usa si aún no configuraste backendUrl)
-  formSubmitEndpoint: 'https://formsubmit.co/ajax/mvillena@ecotec.edu.ec',
+  formSubmitEndpoint: 'https://formsubmit.co/ajax/mvillenam@udr.edu.ec',
 
   // Parámetros del examen final
   examQuestionCount: 10,
